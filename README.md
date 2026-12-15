@@ -2,9 +2,7 @@
 
 **Honey Pot Intelligence is an AI-assisted intelligence platform for turning incoming activity into useful, reviewable signals.** It combines fast pattern recognition, machine-learning classification, optional generative-AI analysis, and a live monitoring workspace. The current implementation applies that intelligence workflow to web activity in a contained security lab, using synthetic records to demonstrate how suspicious behavior can be detected and investigated.
 
-## Committee overview
-
-The platform turns raw events into a structured intelligence workflow. A small web service receives activity; fast, readable pattern rules recognize known signals, and a character n-gram machine-learning classifier sorts less obvious text. Events are stored in SQLite and selected observations go to a background analyst. When Gemini is configured, it can add a concise advisory assessment and create consistent fictional records for the lab environment. A monitoring workspace then presents the event feed, patterns, severity, and analyst explanations.
+## OverView
 
 The design emphasizes explainable signals, consistent records, and human review. AI suggestions do not control access or run commands, and local fallback behavior remains available if a model cannot be reached. The current release is a working prototype whose first application is isolated web-activity intelligence; its sample data and ML corpus are for evaluation and learning, not production decisions.
 
