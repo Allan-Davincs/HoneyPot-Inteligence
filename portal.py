@@ -1,10 +1,9 @@
 """Synthetic HR portal used for a contained cyber-deception demonstration."""
 import csv
-import html
 import os
 from pathlib import Path
 
-from flask import Flask, abort, jsonify, render_template, request
+from flask import Flask, jsonify, render_template, request
 
 import database
 
@@ -60,7 +59,8 @@ def staff_export():
 def admin_login():
     username = request.form.get("username", "")[:100]
     password = request.form.get("password", "")[:200]
-    record("/admin-login", f"username={username} password={password}", "Recon/Exfiltration", 1.0)
+    # Do not retain submitted credentials in the event log.
+    record("/admin-login", f"username={username} password=[redacted]", "Recon/Exfiltration", 1.0)
     return render_template("index.html", result=None, message="Sign-in failed. Please contact IT.")
 
 
