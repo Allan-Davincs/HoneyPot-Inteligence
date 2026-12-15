@@ -25,6 +25,8 @@ python -c "from classifier import evaluate; r=evaluate(); print('samples:', r['s
 
 These scores describe only this small demonstration dataset. They should not be read as expected performance against live traffic.
 
+In the checked environment, the ML model alone scored **0.938 macro precision** and **0.933 macro recall** across 30 held-out strings (six per label). Per-class precision/recall were: Normal Lookup 1.000/0.833, SQL Injection 1.000/1.000, XSS Probe 1.000/1.000, Path Traversal 0.857/1.000, and Recon/Exfiltration 0.833/0.833. These figures are reproducible with the command above, but will vary with library versions. The test set is intentionally small and synthetic, so the numbers show how evaluation works rather than real-world detection quality.
+
 ## Synthetic data notice
 
 All names, salary figures, employee identifiers, phone numbers, email addresses, and passwords in this repository are fictional. Internal addresses use the reserved `.example` domain; NIDA values are explicitly marked `TEST-NIDA`. Decoy addresses use `@corp-archive.example`. Do not add real staff data or real passwords.

@@ -59,8 +59,9 @@ def get_or_create_token(ip, records):
         row = db.execute("SELECT records FROM honey_tokens WHERE attacker_ip=?", (ip,)).fetchone()
         if row:
             return json.loads(row[0])
-        db.execute("INSERT INTO honey_tokens VALUES(?,?,?)", (ip, json.dumps(records), now()))
-    return records
+        db.execute("INSERT OR IGNORE INTO honey_tokens VALUES(?,?,?)", (ip, json.dumps(records), now()))
+        row = db.execute("SELECT records FROM honey_tokens WHERE attacker_ip=?", (ip,)).fetchone()
+        return json.loads(row[0])
 
 
 def get_token(ip):
@@ -78,7 +79,9 @@ def add_alert(ip, severity, message):
 def token_matches(ip, credential):
     with connect() as db:
         row = db.execute("SELECT records FROM honey_tokens WHERE attacker_ip=?", (ip,)).fetchone()
-    return bool(row and credential and credential in row[0])
+    if not row or not credential:
+        return False
+    return any(record.get("temp_password") == credential for record in json.loads(row[0]))
 
 
 def save_analysis(log_id, result):

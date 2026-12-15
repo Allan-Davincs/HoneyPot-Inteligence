@@ -23,7 +23,9 @@ class PortalTests(unittest.TestCase):
         response = self.client.post("/lookup", data={"query": "EMP-1001"})
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"Amina Mwakalinga", response.data)
-        self.assertEqual(self.client.post("/lookup", data={"query": "<script>alert(1)</script>"}).status_code, 200)
+        attack = self.client.post("/lookup", data={"query": "<script>alert(1)</script>"})
+        self.assertEqual(attack.status_code, 200)
+        self.assertNotIn(b"<script>alert(1)</script>", attack.data)
 
     def test_trap_returns_only_decoy_records(self):
         with patch("portal.intelligence.submit"):
@@ -44,6 +46,12 @@ class PortalTests(unittest.TestCase):
 
     def test_robots_hints_at_trap(self):
         self.assertIn(b"staff-export", self.client.get("/robots.txt").data)
+
+    def test_chat_returns_cautious_reply_and_logs_message(self):
+        with patch("portal.intelligence.submit"):
+            response = self.client.post("/chat", data={"message": "I need help with access"})
+        self.assertIn(b"department code and supervisor approval", response.data)
+        self.assertEqual(database.recent_events()[0]["endpoint"], "/chat")
 
 
 if __name__ == "__main__":

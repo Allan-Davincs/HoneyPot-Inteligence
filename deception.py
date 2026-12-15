@@ -26,7 +26,8 @@ def fake_records(ip, attack_label):
         fields = set(SCHEMA.replace(" ", "").split(","))
         safe = [{k: str(v)[:100] for k, v in row.items() if k in fields}
                 for row in ai["records"][:5] if isinstance(row, dict)]
-        if safe and all(r.get("email", "").endswith("@corp-archive.example") for r in safe):
+        if safe and all(fields.issubset(r) and r["email"].endswith("@corp-archive.example")
+                        and bool(r["temp_password"]) for r in safe):
             return database.get_or_create_token(ip, safe)
     return database.get_or_create_token(ip, canary_records())
 
