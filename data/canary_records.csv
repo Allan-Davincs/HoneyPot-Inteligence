@@ -1,0 +1,6 @@
+employee_id,full_name,email,department,temp_password
+DECOY-001,Asha Example,asha@corp-archive.example,Archive,archive-demo-1a2b
+DECOY-002,Baraka Sample,baraka@corp-archive.example,Records,archive-demo-3c4d
+DECOY-003,Neema Fiction,neema@corp-archive.example,Finance,archive-demo-5e6f
+DECOY-004,Juma Placeholder,juma@corp-archive.example,Operations,archive-demo-7g8h
+DECOY-005,Zawadi Mock,zawadi@corp-archive.example,Support,archive-demo-9i0j

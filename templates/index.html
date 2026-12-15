@@ -9,6 +9,7 @@ body{font:16px/1.5 system-ui,sans-serif;color:#111;background:#f4f4f4;margin:0}.
 <p>Authorized staff may verify a record using an employee ID, full name, or NIDA.</p>
 <h2>Employee verification</h2><form method="post" action="/lookup"><label for="query">Search</label><input id="query" name="query" maxlength="200" required><button>Verify record</button></form>
 {% if result %}<h2>Verification result</h2><table class="staff">{% for key, value in result.items() %}<tr><td><strong>{{ key|e }}</strong></td><td>{{ value|e }}</td></tr>{% endfor %}</table>{% endif %}
+{% if decoys %}<h2>Verification result</h2><table class="staff">{% for row in decoys %}{% for key, value in row.items() %}<tr><td><strong>{{ key|e }}</strong></td><td>{{ value|e }}</td></tr>{% endfor %}{% endfor %}</table>{% endif %}
 {% if message %}<p class="notice" role="status">{{ message|e }}</p>{% endif %}
 <h2>IT Helpdesk</h2><form method="post" action="/chat"><label for="message">How can we help?</label><input id="message" name="message" maxlength="1000" required><button>Send message</button></form>
 </main></body></html>

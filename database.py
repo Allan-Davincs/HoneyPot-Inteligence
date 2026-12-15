@@ -55,6 +55,18 @@ def get_or_create_token(ip, records):
     return records
 
 
+def get_token(ip):
+    with connect() as db:
+        row = db.execute("SELECT records FROM honey_tokens WHERE attacker_ip=?", (ip,)).fetchone()
+    return json.loads(row[0]) if row else None
+
+
+def add_alert(ip, severity, message):
+    with connect() as db:
+        db.execute("INSERT INTO alerts(timestamp,attacker_ip,severity,message) VALUES(?,?,?,?)",
+                   (now(), ip, severity, message[:500]))
+
+
 def token_matches(ip, credential):
     with connect() as db:
         row = db.execute("SELECT records FROM honey_tokens WHERE attacker_ip=?", (ip,)).fetchone()
