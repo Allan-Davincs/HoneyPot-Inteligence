@@ -1,24 +1,55 @@
 # Honey Pot Intelligence
 
-A small, projector-friendly cyber-deception demo for a Python Community presentation. A Flask HR portal records requests and serves synthetic decoy content to make probing visible. This is a learning demo, not a production HR system or a substitute for a managed security product.
+**A contained cyber-deception and threat-intelligence demo for a Python community presentation.** It combines a synthetic HR portal, decoy records, a local rules-plus-ML detector, optional Gemini analysis, and a live SOC dashboard. The audience can see how a suspicious request moves through the system and how an analyst might triage it.
+
+## Committee overview
+
+This project demonstrates a layered approach to detecting and studying suspicious web requests. A small Flask portal receives requests. Fast, readable rules catch familiar attack markers first; a character n-gram machine-learning classifier handles less obvious text. The app records events in SQLite and sends selected observations to a background analysis worker. When Gemini is configured, it can add a short advisory assessment and create consistent fictional decoy records. A Streamlit dashboard presents the event feed, counts, severity, and explanations.
+
+The system is deliberately designed for a lab presentation. Its data is invented, AI suggestions do not control access or run commands, and useful canned responses remain available if the model cannot be reached. This is an educational prototype, not production security software.
+
+## How the AI and ML fit together
+
+| Layer | Technology | Role | Safety boundary |
+| --- | --- | --- | --- |
+| Fast detection | Python regular expressions | Immediately recognizes common SQL injection, XSS, path traversal, and trap-route requests. | Rules only label and log; they do not execute submitted content. |
+| Text classification | scikit-learn TF-IDF character n-grams (2–4) and Logistic Regression | Assigns a label and confidence when no fast rule matches. | Trained on generated teaching examples; metrics are measured on separately authored holdout examples, not a real-world benchmark. |
+| Analyst assistance | Optional Google Gemini via `google-genai` | Advises on intent, severity, explanation, and next steps in a background thread. | Output is schema-checked, escaped in the UI, and never blocks an IP or launches a command. Untrusted request content is framed as evidence. |
+| Deception | Optional Gemini plus local canary fallback | Makes fictional, stable decoy records per source IP. | The generator receives only a field schema and attack label. The real synthetic lookup file is never sent to Gemini or returned as a trap response. |
+
+The classifier can report precision and recall with:
+
+```powershell
+python -c "from classifier import evaluate; r=evaluate(); print('samples:', r['samples']); print('macro precision:', round(r['macro_precision'], 3)); print('macro recall:', round(r['macro_recall'], 3)); [print(k, 'precision=', round(v['precision'], 3), 'recall=', round(v['recall'], 3)) for k,v in r['report'].items() if isinstance(v, dict) and 'precision' in v]"
+```
+
+These scores describe only this small demonstration dataset. They should not be read as expected performance against live traffic.
 
 ## Synthetic data notice
 
-Every employee name, salary, email, phone number, identifier, and decoy credential in this project is fictional and intended only for testing. The employee dataset uses reserved `.example` email domains and clearly marked `TEST-NIDA` identifiers. Never replace it with real personnel data.
+All names, salary figures, employee identifiers, phone numbers, email addresses, and passwords in this repository are fictional. Internal addresses use the reserved `.example` domain; NIDA values are explicitly marked `TEST-NIDA`. Decoy addresses use `@corp-archive.example`. Do not add real staff data or real passwords.
 
-## Current project status
+## Architecture
 
-Phase 1 provides the portal, 25-row synthetic dataset, SQLite event logging, a deterministic fake export response, and the setup instructions below. The classifier, Gemini analysis/deception, dashboard, attack simulator, and expanded demo operations are planned follow-on phases.
+```mermaid
+flowchart LR
+  K[Kali VM or local simulator] --> P[Flask portal]
+  P --> R[Rules first]
+  R --> M[TF-IDF plus Logistic Regression]
+  P --> D[SQLite event and token store]
+  P --> F[Decoy response plus canary fallback]
+  P -. suspicious events, background .-> A[Optional Gemini advisory]
+  D --> S[Local Streamlit SOC dashboard]
+  A --> D
+```
 
-## Requirements
+## Requirements and setup
 
 - Windows VM with Python 3.11 or later and PowerShell
-- Kali Linux VM on a VMware Host-only network for the contained demo
-- Flask (installed from `requirements.txt`)
+- Kali Linux VM connected only through the same VMware Host-only network for cross-VM testing
+- Python packages listed in `requirements.txt`
 
-Keep the Windows VM firewall enabled. Bind the portal only to its Host-only adapter IP; do not expose it to a public or shared network. The optional NAT adapter is for the VM's internet access and should not be used to expose the portal.
-
-## Setup (PowerShell)
+Keep the Windows firewall enabled. Do not expose port 8080 through the NAT adapter or a public network. The Streamlit dashboard binds to `127.0.0.1` and should stay on the Windows VM.
 
 ```powershell
 cd "D:\projects\HoneyPot Inteligence"
@@ -29,50 +60,101 @@ pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-Edit `.env` and set `HOST_ONLY_IP` to the Windows VM's Host-only adapter IPv4 address. For a local-only preview, use `127.0.0.1`. The Phase 1 portal does not call Gemini; keep any future API key in `.env` and never commit that file.
+Edit `.env` and set `HOST_ONLY_IP` to the Windows VM's Host-only adapter IPv4 address. For a local-only test use `127.0.0.1`. Gemini is optional: set `GEMINI_API_KEY` only if you have an authorized key, and keep it out of version control. Set `GEMINI_MODEL` to the model name enabled for that key.
 
-## Run
+### Optional firewall rule
+
+From an Administrator PowerShell on the Windows VM, use the actual Host-only subnet and VM address:
+
+```powershell
+.\setup_firewall.ps1 -HostOnlySubnet "192.168.88.0/24" -PortalHostOnlyIP "192.168.88.10"
+```
+
+The helper checks that the portal IP belongs to the supplied IPv4 subnet and creates an inbound TCP 8080 rule limited to that source subnet, destination IP, and Private profile. Adjust the sample values to match VMware's network configuration.
+
+## Start the application
+
+In one PowerShell window:
 
 ```powershell
 python portal.py
 ```
 
-Open `http://<HOST_ONLY_IP>:8080/` in a browser. The database is created as `honeypot.db` the first time the app starts. Stop the server with Ctrl+C.
+In a second PowerShell window, with the environment activated:
+
+```powershell
+streamlit run dashboard.py --server.address 127.0.0.1 --server.port 8501
+```
+
+Open `http://<HOST_ONLY_IP>:8080/` for the portal and `http://127.0.0.1:8501/` on the Windows VM for the dashboard. Stop each process with Ctrl+C. SQLite creates `honeypot.db` locally on first launch; the database is ignored by Git.
 
 ## Routes
 
-| Route | Method | Purpose |
+| Route | Method | Behaviour |
 | --- | --- | --- |
-| `/` | GET | Synthetic HR portal and helpdesk forms |
-| `/lookup` | POST | Exact match by employee ID, full name, or test identifier |
-| `/chat` | POST | Canned junior helpdesk reply |
-| `/api/v1/staff-export` | GET | Decoy JSON export; listed as disallowed in `/robots.txt` |
-| `/admin-login` | POST | Always-failing sign-in demo |
-| `/robots.txt` | GET | Announces the decoy export route |
+| `/` | GET | Minimal HR verification page |
+| `/lookup` | POST | Exact match for employee ID, full name, or test NIDA; suspicious probes receive fake records |
+| `/chat` | POST | Cautious helpdesk response; messages enter background analysis |
+| `/api/v1/staff-export` | GET | Trap route that returns only cached decoy records and raises an alert |
+| `/admin-login` | POST | Always fails; use of a previously issued decoy password raises a high alert |
+| `/robots.txt` | GET | Hints at the trap export route |
 
-Each request is logged locally with its timestamp, source IP, user agent, endpoint, and submitted content. Request bodies are capped at 16 KB. Do not put real passwords or personal data into the demo.
+## Test and verify
 
-## Safe demo boundary
+Run the unit tests and classifier evaluation from the project directory:
 
-Run attacks only from the Kali VM against the Windows VM's Host-only IP, with both VMs under your control. Do not scan other systems or networks. The export route returns a separate fake record, never employee rows. This initial phase is intentionally small; richer detection and dashboards are described in the project plan in `Honeypot.md`.
-
-## Project files
-
-```text
-portal.py                       Flask routes and demo server
-database.py                     SQLite schema and parameterized logging
-data/synthetic_employees.csv    25 fictional lookup records
-templates/index.html            Minimal portal page
-.env.example                    Local configuration template
-Honeypot.md                     Full phased project brief
+```powershell
+python -m unittest discover -s tests -v
+python -c "from classifier import evaluate; r=evaluate(); print(r['report']); print('macro precision=', r['macro_precision'], 'macro recall=', r['macro_recall'])"
 ```
 
-## Troubleshooting
+With the portal running, the local backup simulation sends safe probes only to loopback:
 
-- **Address already in use:** choose another local port in `portal.py` or stop the process using port 8080.
-- **Kali cannot connect:** confirm both VMs use the same Host-only network, the configured IP belongs to the Windows Host-only adapter, and the Windows firewall allows the demo port only from that subnet.
-- **CSV or database error:** run commands from the project folder and confirm `data/synthetic_employees.csv` is present. The SQLite file is generated automatically.
+```powershell
+python simulate_attack.py
+```
 
-## License and use
+From the Kali VM, use only the explicitly authorized Windows Host-only address:
 
-No license is specified yet. Use only for education and authorized, isolated demonstrations.
+```bash
+curl -i http://<WINDOWS_HOST_ONLY_IP>:8080/
+curl -i http://<WINDOWS_HOST_ONLY_IP>:8080/robots.txt
+curl -i http://<WINDOWS_HOST_ONLY_IP>:8080/api/v1/staff-export
+curl -i -X POST -d "query=EMP-1001" http://<WINDOWS_HOST_ONLY_IP>:8080/lookup
+curl -i -X POST --data-urlencode "query=' OR 'x'='x' --" http://<WINDOWS_HOST_ONLY_IP>:8080/lookup
+```
+
+Optional enumeration tools can be demonstrated against that same lab IP only:
+
+```bash
+gobuster dir -u http://<WINDOWS_HOST_ONLY_IP>:8080 -w /usr/share/wordlists/dirb/common.txt
+ffuf -u http://<WINDOWS_HOST_ONLY_IP>:8080/FUZZ -w /usr/share/wordlists/dirb/common.txt
+```
+
+See [DEMO.md](DEMO.md) for the seven-minute committee presentation plan.
+
+## Safety and known limitations
+
+- This is a deliberately small teaching system, not a hardened HR portal or a replacement for professional monitoring.
+- The generated ML corpus and 30 held-out examples are illustrative; wider, independently collected datasets are needed for meaningful operational evaluation.
+- Gemini is optional and can be unavailable, slow, rate-limited, or incorrect. The local fallback remains usable. Review AI text as advice, not fact.
+- Request size is limited, templates escape displayed values, SQL uses parameters, and submitted passwords are redacted before logging.
+- Background analysis is advisory. No model output blocks an address or executes a command.
+- Run only in the isolated VMs you control. Do not scan public systems or networks.
+
+## Project map
+
+```text
+portal.py                    Flask routes and host binding
+classifier.py                Regex reflex, ML training, and holdout evaluation
+intelligence.py              Background AI analysis and fallback
+deception.py                  Synthetic token records and helpdesk response
+gemini_client.py              Optional Gemini JSON client and timeout
+database.py                   Parameterized, thread-safe SQLite helpers
+dashboard.py                  Local SOC dashboard with two-second refresh
+simulate_attack.py            Loopback-only backup demo
+data/                          Fictional employee and canary CSV files
+tests/                         Unit tests for classifier and routes
+setup_firewall.ps1             Subnet-limited Windows firewall helper
+DEMO.md                        Seven-minute presentation plan
+```

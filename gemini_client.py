@@ -1,6 +1,13 @@
 """Optional Gemini JSON helper. Never prints keys or raises into the request path."""
 import json
 import os
+from pathlib import Path
+
+try:
+    from dotenv import load_dotenv
+    load_dotenv(Path(__file__).parent / ".env")
+except ImportError:
+    pass
 
 
 def generate_json(prompt):
