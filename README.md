@@ -1,14 +1,14 @@
 # Honey Pot Intelligence
 
-**A contained cyber-deception and threat-intelligence demo for a Python community presentation.** It combines a synthetic HR portal, decoy records, a local rules-plus-ML detector, optional Gemini analysis, and a live SOC dashboard. The audience can see how a suspicious request moves through the system and how an analyst might triage it.
+**Honey Pot Intelligence is an AI-assisted intelligence platform for turning incoming activity into useful, reviewable signals.** It combines fast pattern recognition, machine-learning classification, optional generative-AI analysis, and a live monitoring workspace. The current implementation applies that intelligence workflow to web activity in a contained security lab, using synthetic records to demonstrate how suspicious behavior can be detected and investigated.
 
 ## Committee overview
 
-This project demonstrates a layered approach to detecting and studying suspicious web requests. A small Flask portal receives requests. Fast, readable rules catch familiar attack markers first; a character n-gram machine-learning classifier handles less obvious text. The app records events in SQLite and sends selected observations to a background analysis worker. When Gemini is configured, it can add a short advisory assessment and create consistent fictional decoy records. A Streamlit dashboard presents the event feed, counts, severity, and explanations.
+The platform turns raw events into a structured intelligence workflow. A small web service receives activity; fast, readable pattern rules recognize known signals, and a character n-gram machine-learning classifier sorts less obvious text. Events are stored in SQLite and selected observations go to a background analyst. When Gemini is configured, it can add a concise advisory assessment and create consistent fictional records for the lab environment. A monitoring workspace then presents the event feed, patterns, severity, and analyst explanations.
 
-The system is deliberately designed for a lab presentation. Its data is invented, AI suggestions do not control access or run commands, and useful canned responses remain available if the model cannot be reached. This is an educational prototype, not production security software.
+The design emphasizes explainable signals, consistent records, and human review. AI suggestions do not control access or run commands, and local fallback behavior remains available if a model cannot be reached. The current release is a working prototype whose first application is isolated web-activity intelligence; its sample data and ML corpus are for evaluation and learning, not production decisions.
 
-## How the AI and ML fit together
+## Intelligence pipeline: rules, ML, and generative AI
 
 | Layer | Technology | Role | Safety boundary |
 | --- | --- | --- | --- |

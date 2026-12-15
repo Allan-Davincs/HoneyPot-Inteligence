@@ -1,9 +1,8 @@
 """Local backup demo; sends harmless probes only to the local portal."""
-from urllib.error import URLError
+from http.client import HTTPConnection
 from urllib.parse import urlencode
-from urllib.request import Request, urlopen
 
-BASE = "http://127.0.0.1:8080"
+HOST, PORT = "127.0.0.1", 8080
 PROBES = [
     ("normal lookup", "/lookup", {"query": "EMP-1001"}),
     ("SQL injection marker", "/lookup", {"query": "' OR 'x'='x' --"}),
@@ -13,11 +12,16 @@ PROBES = [
 ]
 
 for title, path, form in PROBES:
-    req = Request(BASE + path, data=urlencode(form).encode() if form else None,
-                  headers={"Content-Type": "application/x-www-form-urlencoded"})
+    connection = HTTPConnection(HOST, PORT, timeout=3)
     try:
-        with urlopen(req, timeout=3) as response:
-            print(f"{title}: HTTP {response.status}")
-    except URLError as exc:
-        print(f"Could not reach portal at {BASE}: {exc}")
+        body = urlencode(form) if form else None
+        headers = {"Content-Type": "application/x-www-form-urlencoded"} if form else {}
+        connection.request("POST" if form else "GET", path, body=body, headers=headers)
+        response = connection.getresponse()
+        response.read()
+        print(f"{title}: HTTP {response.status}")
+    except OSError as exc:
+        print(f"Could not reach portal at http://{HOST}:{PORT}: {exc}")
         break
+    finally:
+        connection.close()

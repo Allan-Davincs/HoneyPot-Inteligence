@@ -68,7 +68,9 @@ def evaluate():
         "Recon/Exfiltration": ["GET /robots.txt", "GET /api/v1/staff-export", "read /.git/config", "scan /backup.tar", "enumerate /admin", "download /.env"],
     }
     truth = [label for label, xs in tests.items() for _ in xs]
-    pred = [classify(x)[0] for xs in tests.values() for x in xs]
+    holdout_texts = [x for xs in tests.values() for x in xs]
+    # Measure the ML model on its own so pattern rules do not inflate the score.
+    pred = _model().predict(holdout_texts)
     report = classification_report(truth, pred, labels=LABELS, output_dict=True, zero_division=0)
     return {"report": report, "macro_precision": precision_score(truth, pred, average="macro", zero_division=0),
             "macro_recall": recall_score(truth, pred, average="macro", zero_division=0), "samples": len(truth)}

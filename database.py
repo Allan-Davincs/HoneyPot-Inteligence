@@ -1,20 +1,28 @@
 """Thread-safe SQLite access: each operation owns a short-lived connection."""
 import json
+import os
 import sqlite3
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-DB_PATH = Path(__file__).parent / "honeypot.db"
+DB_PATH = Path(os.getenv("HONEYPOT_DB_PATH", Path(__file__).parent / "honeypot.db"))
 
 
 def now():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+@contextmanager
 def connect():
+    """Yield a connection that always commits or rolls back, then closes."""
     db = sqlite3.connect(DB_PATH, timeout=8)
     db.row_factory = sqlite3.Row
-    return db
+    try:
+        with db:
+            yield db
+    finally:
+        db.close()
 
 
 def init_db():
