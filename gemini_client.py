@@ -1,4 +1,4 @@
-"""Optional Gemini JSON helper. Never prints keys or raises into the request path."""
+"""Optional Gemini 3.8 Interactions API client with a validated JSON response."""
 import json
 import os
 from pathlib import Path
@@ -9,9 +9,40 @@ try:
 except ImportError:
     pass
 
+MODEL = "gemini-3.8-flash"
+
+# All callers share a narrow envelope. Existing callers validate the fields they need.
+JSON_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "status": {"type": "string"},
+        "attack_type": {"type": "string"},
+        "severity": {"type": "string"},
+        "intent": {"type": "string"},
+        "explanation": {"type": "string"},
+        "recommended_action": {"type": "string"},
+        "summary": {"type": "string"},
+        "next_steps": {"type": "array", "items": {"type": "string"}},
+        "records": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "employee_id": {"type": "string"},
+                    "full_name": {"type": "string"},
+                    "email": {"type": "string"},
+                    "department": {"type": "string"},
+                    "temp_password": {"type": "string"},
+                },
+                "required": ["employee_id", "full_name", "email", "department", "temp_password"],
+            },
+        },
+    },
+}
+
 
 def generate_json(prompt):
-    """Return parsed JSON or None; the caller owns a five-second timeout policy."""
+    """Return parsed JSON or None; never expose keys or raise into the request path."""
     key = os.getenv("GEMINI_API_KEY", "")
     if not key:
         return None
@@ -19,11 +50,18 @@ def generate_json(prompt):
         from google import genai
         from google.genai import types
         client = genai.Client(api_key=key, http_options=types.HttpOptions(timeout=5000))
-        response = client.models.generate_content(
-            model=os.getenv("GEMINI_MODEL", "gemini-3.8-flash"),
-            contents=prompt,
-            config=types.GenerateContentConfig(response_mime_type="application/json"),
+        interaction = client.interactions.create(
+            model=os.getenv("GEMINI_MODEL", MODEL),
+            input=prompt,
+            response_format={
+                "type": "text",
+                "mime_type": "application/json",
+                "schema": JSON_SCHEMA,
+            },
+            # The requests contain synthetic but attacker-controlled content.
+            # Do not retain this one-shot analysis in server-side interaction history.
+            store=False,
         )
-        return json.loads(response.text or "")
+        return json.loads(interaction.output_text or "")
     except Exception:
         return None

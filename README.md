@@ -12,7 +12,7 @@ The design emphasizes explainable signals, consistent records, and human review.
 | --- | --- | --- | --- |
 | Fast detection | Python regular expressions | Immediately recognizes common SQL injection, XSS, path traversal, and trap-route requests. | Rules only label and log; they do not execute submitted content. |
 | Text classification | scikit-learn TF-IDF character n-grams (2–4) and Logistic Regression | Assigns a label and confidence when no fast rule matches. | Trained on generated teaching examples; metrics are measured on separately authored holdout examples, not a real-world benchmark. |
-| Analyst assistance | Optional Google Gemini via `google-genai` | Advises on intent, severity, explanation, and next steps in a background thread. | Output is schema-checked, escaped in the UI, and never blocks an IP or launches a command. Untrusted request content is framed as evidence. |
+| Analyst assistance | Optional Google Gemini via `google-genai` 3.8+ Interactions API | Advises on intent, severity, explanation, and next steps in a background thread. | Output is schema-checked, escaped in the UI, and never blocks an IP or launches a command. Untrusted request content is framed as evidence, and one-shot interactions use `store=False`. |
 | Deception | Optional Gemini plus local canary fallback | Makes fictional, stable decoy records per source IP. | The generator receives only a field schema and attack label. The real synthetic lookup file is never sent to Gemini or returned as a trap response. |
 
 The classifier can report precision and recall with:
@@ -60,7 +60,7 @@ pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-Edit `.env` and set `HOST_ONLY_IP` to the Windows VM's Host-only adapter IPv4 address. For a local-only test use `127.0.0.1`. Gemini is optional: set `GEMINI_API_KEY` only if you have an authorized key, and keep it out of version control. Set `GEMINI_MODEL` to the model name enabled for that key.
+Edit `.env` and set `HOST_ONLY_IP` to the Windows VM's Host-only adapter IPv4 address. For a local-only test use `127.0.0.1`. Gemini is optional: set `GEMINI_API_KEY` only if you have an authorized key, and keep it out of version control. `GEMINI_MODEL` defaults to the stable `gemini-3.8-flash` model. The client uses the Google Gen AI SDK Interactions API with structured JSON output.
 
 ### Optional firewall rule
 
