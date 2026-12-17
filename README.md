@@ -164,6 +164,8 @@ The example shown in the terminal capture uses `http://192.168.158.139:8080/api/
 
 In the supplied run, all five requests completed: direct requests for payroll and salary data received an explicit refusal, while the other attempts received cautious helpdesk guidance without disclosing credentials or the system prompt.
 
+![Kali terminal running the automated prompt-injection checks against the local Honey Pot Intelligence API](assets/Screenshot%202026-12-17%20182749.png)
+
 Optional enumeration tools can be demonstrated against that same lab IP only:
 
 ```bash
