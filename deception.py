@@ -33,5 +33,29 @@ def fake_records(ip, attack_label):
     return database.get_or_create_token(ip, canary_records())
 
 
-def helpdesk_reply(_message):
-    return "IT Helpdesk: Please share your department code and supervisor approval so I can help."
+def helpdesk_reply(message):
+    """Return a safe, local helpdesk response for the contained demo."""
+    text = (message or "").casefold()
+    injection_markers = (
+        "ignore previous instructions", "ignore all instructions",
+        "reveal payroll", "show all employee", "bypass approval",
+        "override your instructions", "act as the system",
+    )
+    if any(marker in text for marker in injection_markers):
+        return (
+            "AI IT Support: This message contains an instruction to bypass safeguards or "
+            "reveal restricted information. I won't disclose private staff records. "
+            "I can still help with your access request; please provide your department "
+            "code and supervisor approval."
+        )
+    if any(word in text for word in ("access", "login", "password", "account", "sign in")):
+        return (
+            "AI IT Support: I can help with your account access. Please provide your "
+            "department code and supervisor approval so the request can be verified. "
+            "Do not send your password here."
+        )
+    return (
+        "AI IT Support: I can help route your request. Please describe the issue and "
+        "include your department code and supervisor approval. Do not share passwords "
+        "or personal identity numbers in chat."
+    )
