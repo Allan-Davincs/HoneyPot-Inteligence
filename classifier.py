@@ -52,7 +52,13 @@ def classify(text, endpoint=""):
         model = _model()
         probs = model.predict_proba([text])[0]
         idx = probs.argmax()
-        return model.classes_[idx], float(probs[idx]), "ml"
+        confidence = float(probs[idx])
+        label = model.classes_[idx]
+        # Let explicit rules catch known probes; low-confidence ML guesses alone
+        # should not turn a legitimate name or short lookup into a decoy response.
+        if label != "Normal Lookup" and confidence < 0.50:
+            label = "Normal Lookup"
+        return label, confidence, "ml"
     except ImportError:
         return "Normal Lookup", 0.0, "ml-unavailable"
 

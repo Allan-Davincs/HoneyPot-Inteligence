@@ -43,7 +43,7 @@ In the checked environment, the ML model alone scored **0.938 macro precision** 
 
 ## Synthetic data notice
 
-All names, salary figures, employee identifiers, phone numbers, email addresses, and passwords in this repository are fictional. Internal addresses use the reserved `.example` domain; NIDA values are explicitly marked `TEST-NIDA`. Decoy addresses use `@corp-archive.example`. Do not add real staff data or real passwords.
+All names, salary figures, employee identifiers, phone numbers, email addresses, NIDA values, and passwords in this repository are fictional. NIDA examples use 20-digit synthetic test numbers; they are not real identifiers. Internal addresses use the reserved `.example` domain and decoy addresses use `@corp-archive.example`. Do not add real staff data or passwords.
 
 ## Architecture
 
