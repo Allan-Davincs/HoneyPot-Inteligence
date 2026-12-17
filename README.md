@@ -6,6 +6,22 @@
 
 The design emphasizes explainable signals, consistent records, and human review. AI suggestions do not control access or run commands, and local fallback behavior remains available if a model cannot be reached. The current release is a working prototype whose first application is isolated web-activity intelligence; its sample data and ML corpus are for evaluation and learning, not production decisions.
 
+## Screenshots
+
+The screenshots below show the local SOC dashboard, the HR portal returning fictional decoy records, and a closer view of those decoys. All displayed people and credentials are synthetic.
+
+### SOC dashboard
+
+![SOC dashboard with incident summary, attack charts, and threat feed](assets/Screenshot%202026-12-17%20142259.png)
+
+### Portal showing decoy records
+
+![HR verification portal displaying synthetic decoy employee records](assets/Screenshot%202026-12-17%20142356.png)
+
+### Decoy record details
+
+![Close view of synthetic decoy employee records and fake temporary passwords](assets/Screenshot%202026-12-17%20142336.png)
+
 ## Intelligence pipeline: rules, ML, and generative AI
 
 | Layer | Technology | Role | Safety boundary |
