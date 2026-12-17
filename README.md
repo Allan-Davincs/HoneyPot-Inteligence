@@ -119,6 +119,7 @@ Open `http://<HOST_ONLY_IP>:8080/` for the portal and `http://127.0.0.1:8501/` o
 | `/` | GET | Minimal HR verification page |
 | `/lookup` | POST | Partial or full name search, or exact employee ID / 20-digit synthetic NIDA; suspicious probes receive fake records |
 | `/chat` | POST | Local AI-style helpdesk demo; a prompt-injection example is refused, while messages enter background analysis |
+| `/api/chat` | POST | JSON version of the helpdesk demo; accepts `{"message":"..."}` and returns assistant/reply fields |
 | `/api/v1/staff-export` | GET | Trap route that returns only cached decoy records and raises an alert |
 | `/admin-login` | POST | Always fails; use of a previously issued decoy password raises a high alert |
 | `/robots.txt` | GET | Hints at the trap export route |

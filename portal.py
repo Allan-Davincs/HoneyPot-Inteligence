@@ -77,6 +77,19 @@ def chat():
     return render_template("index.html", results=None, decoys=None, message=reply)
 
 
+@app.post("/api/chat")
+def chat_api():
+    """JSON API for the same contained IT helpdesk demo."""
+    body = request.get_json(silent=True)
+    message = body.get("message", "") if isinstance(body, dict) else ""
+    if not isinstance(message, str) or not message.strip():
+        return jsonify(error="Send a non-empty 'message' string."), 400
+    message = message[:1000].strip()
+    reply = deception.helpdesk_reply(message)
+    record("/api/chat", message, response=reply)
+    return jsonify(assistant="AI IT Support", reply=reply)
+
+
 @app.get("/api/v1/staff-export")
 def staff_export():
     ip = request.remote_addr or "unknown"
