@@ -29,18 +29,21 @@ class PortalTests(unittest.TestCase):
         self.assertNotIn(b"<script>alert(1)</script>", attack.data)
 
     def test_partial_name_returns_every_matching_synthetic_field(self):
-        response = self.client.post("/lookup", data={"query": "Asha"})
+        with patch("portal.intelligence.submit"):
+            response = self.client.post("/lookup", data={"query": "Asha"})
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"Asha Macha", response.data)
         self.assertIn(b"asha.macha@corp-internal.example", response.data)
         self.assertIn(b"salary_tzs", response.data)
-        self.assertIn(b"NIDA", response.data)
+        self.assertIn(b"00000000000000001023", response.data)
+        self.assertNotIn(b"Asha Example", response.data)
 
     def test_full_twenty_digit_nida_finds_employee(self):
         row = portal.employees()[0]
         self.assertEqual(len(row["nida"]), 20)
         self.assertTrue(row["nida"].isdigit())
-        response = self.client.post("/lookup", data={"query": row["nida"]})
+        with patch("portal.intelligence.submit"):
+            response = self.client.post("/lookup", data={"query": row["nida"]})
         self.assertEqual(response.status_code, 200)
         self.assertIn(row["full_name"].encode(), response.data)
 
@@ -48,12 +51,17 @@ class PortalTests(unittest.TestCase):
         self.assertTrue(all(len(row["nida"]) == 20 and row["nida"].isdigit()
                             for row in portal.employees()))
 
+    def test_short_name_is_not_misclassified_as_an_attack(self):
+        from classifier import classify
+        self.assertEqual(classify("Asha", "/lookup")[0], "Normal Lookup")
+
     def test_trap_returns_only_decoy_records(self):
         with patch("portal.intelligence.submit"), patch("portal.deception.generate_json", return_value=None):
             response = self.client.get("/api/v1/staff-export")
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"@corp-archive.example", response.data)
         self.assertNotIn(b"@corp-internal.example", response.data)
+        self.assertNotIn(b"Asha Example", response.data)
 
     def test_credentials_are_not_logged_and_honey_token_alerts(self):
         with patch("portal.intelligence.submit"), patch("portal.deception.generate_json", return_value=None):
