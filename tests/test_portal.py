@@ -28,6 +28,26 @@ class PortalTests(unittest.TestCase):
         self.assertEqual(attack.status_code, 200)
         self.assertNotIn(b"<script>alert(1)</script>", attack.data)
 
+    def test_partial_name_returns_every_matching_synthetic_field(self):
+        response = self.client.post("/lookup", data={"query": "Asha"})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Asha Macha", response.data)
+        self.assertIn(b"asha.macha@corp-internal.example", response.data)
+        self.assertIn(b"salary_tzs", response.data)
+        self.assertIn(b"NIDA", response.data)
+
+    def test_full_twenty_digit_nida_finds_employee(self):
+        row = portal.employees()[0]
+        self.assertEqual(len(row["nida"]), 20)
+        self.assertTrue(row["nida"].isdigit())
+        response = self.client.post("/lookup", data={"query": row["nida"]})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(row["full_name"].encode(), response.data)
+
+    def test_every_synthetic_nida_is_twenty_digits(self):
+        self.assertTrue(all(len(row["nida"]) == 20 and row["nida"].isdigit()
+                            for row in portal.employees()))
+
     def test_trap_returns_only_decoy_records(self):
         with patch("portal.intelligence.submit"), patch("portal.deception.generate_json", return_value=None):
             response = self.client.get("/api/v1/staff-export")

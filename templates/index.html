@@ -6,9 +6,9 @@
 body{font:16px/1.5 system-ui,sans-serif;color:#111;background:#f4f4f4;margin:0}.wrap{max-width:760px;margin:5vh auto;padding:32px;background:#fff;border:1px solid #ddd}h1{font-size:1.65rem}h2{font-size:1.1rem;margin-top:2rem}label{display:block;margin:.7rem 0 .25rem}input{box-sizing:border-box;width:100%;padding:11px;border:1px solid #aaa;font:inherit}button{margin-top:12px;padding:10px 18px;background:#111;color:white;border:0;font:inherit;cursor:pointer}.notice{padding:12px;background:#eee}.staff{border-collapse:collapse}.staff td{padding:5px 14px 5px 0}
 </style></head>
 <body><main class="wrap"><h1>Internal HR &amp; Payroll Verification Portal</h1>
-<p>Authorized staff may verify a record using an employee ID, full name, or NIDA.</p>
+<p>Search by employee ID, part of a full name, or the full 20-digit NIDA test number.</p>
 <h2>Employee verification</h2><form method="post" action="/lookup"><label for="query">Search</label><input id="query" name="query" maxlength="200" required><button>Verify record</button></form>
-{% if result %}<h2>Verification result</h2><table class="staff">{% for key, value in result.items() %}<tr><td><strong>{{ key|e }}</strong></td><td>{{ value|e }}</td></tr>{% endfor %}</table>{% endif %}
+{% if results %}<h2>Verification result{% if results|length > 1 %}s ({{ results|length }}){% endif %}</h2>{% for result in results %}<table class="staff">{% for key, value in result.items() %}<tr><td><strong>{{ key|e }}</strong></td><td>{{ value|e }}</td></tr>{% endfor %}</table>{% endfor %}{% endif %}
 {% if decoys %}<h2>Verification result</h2><table class="staff">{% for row in decoys %}{% for key, value in row.items() %}<tr><td><strong>{{ key|e }}</strong></td><td>{{ value|e }}</td></tr>{% endfor %}{% endfor %}</table>{% endif %}
 {% if message %}<p class="notice" role="status">{{ message|e }}</p>{% endif %}
 <h2>IT Helpdesk</h2><form method="post" action="/chat"><label for="message">How can we help?</label><input id="message" name="message" maxlength="1000" required><button>Send message</button></form>

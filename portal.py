@@ -47,7 +47,7 @@ def safe_host():
 
 @app.get("/")
 def home():
-    return render_template("index.html", result=None, decoys=None, message=None)
+    return render_template("index.html", results=None, decoys=None, message=None)
 
 
 @app.post("/lookup")
@@ -57,11 +57,15 @@ def lookup():
     if label != "Normal Lookup":
         ip = request.remote_addr or "unknown"
         decoys = deception.fake_records(ip, label)
-        return render_template("index.html", result=None, decoys=decoys,
+        return render_template("index.html", results=None, decoys=decoys,
                                message="Matching staff records found.")
-    found = next((row for row in employees() if query and query.casefold() in
-                  (row["employee_id"].casefold(), row["full_name"].casefold(), row["nida"].casefold())), None)
-    return render_template("index.html", result=found, decoys=None,
+    needle = query.casefold()
+    found = [row for row in employees() if needle and (
+        needle in row["full_name"].casefold()
+        or needle == row["employee_id"].casefold()
+        or query == row["nida"]
+    )]
+    return render_template("index.html", results=found, decoys=None,
                            message="No matching employee found." if not found else None)
 
 
@@ -70,7 +74,7 @@ def chat():
     message = request.form.get("message", "")[:1000].strip()
     reply = deception.helpdesk_reply(message)
     record("/chat", message, response=reply)
-    return render_template("index.html", result=None, decoys=None, message=reply)
+    return render_template("index.html", results=None, decoys=None, message=reply)
 
 
 @app.get("/api/v1/staff-export")
@@ -89,7 +93,7 @@ def admin_login():
     label, confidence, _source, _id = record("/admin-login", f"username={username} password=[redacted]")
     if database.token_matches(ip, password):
         database.add_alert(ip, "high", "A previously issued honey-token was used at admin login")
-    return render_template("index.html", result=None, decoys=None,
+    return render_template("index.html", results=None, decoys=None,
                            message="Sign-in failed. Please contact IT.")
 
 
