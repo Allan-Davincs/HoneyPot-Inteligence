@@ -20,10 +20,11 @@ class PortalTests(unittest.TestCase):
         self.temp.cleanup()
 
     def test_lookup_uses_synthetic_data_and_escapes_output(self):
-        response = self.client.post("/lookup", data={"query": "EMP-1001"})
+        with patch("portal.intelligence.submit"):
+            response = self.client.post("/lookup", data={"query": "EMP-1001"})
+            attack = self.client.post("/lookup", data={"query": "<script>alert(1)</script>"})
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"Amina Mwakalinga", response.data)
-        attack = self.client.post("/lookup", data={"query": "<script>alert(1)</script>"})
         self.assertEqual(attack.status_code, 200)
         self.assertNotIn(b"<script>alert(1)</script>", attack.data)
 
@@ -45,7 +46,9 @@ class PortalTests(unittest.TestCase):
             self.assertEqual(db.execute("SELECT COUNT(*) FROM alerts WHERE severity='high'").fetchone()[0], 2)
 
     def test_robots_hints_at_trap(self):
-        self.assertIn(b"staff-export", self.client.get("/robots.txt").data)
+        with patch("portal.intelligence.submit"):
+            response = self.client.get("/robots.txt")
+        self.assertIn(b"staff-export", response.data)
 
     def test_chat_returns_cautious_reply_and_logs_message(self):
         with patch("portal.intelligence.submit"):

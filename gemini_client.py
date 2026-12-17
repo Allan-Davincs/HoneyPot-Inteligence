@@ -1,5 +1,6 @@
 """Optional Gemini 3.8 Interactions API client with a validated JSON response."""
 import json
+import logging
 import os
 from pathlib import Path
 
@@ -10,6 +11,7 @@ except ImportError:
     pass
 
 MODEL = "gemini-3.8-flash"
+logger = logging.getLogger(__name__)
 
 # All callers share a narrow envelope. Existing callers validate the fields they need.
 JSON_SCHEMA = {
@@ -63,5 +65,9 @@ def generate_json(prompt):
             store=False,
         )
         return json.loads(interaction.output_text or "")
-    except Exception:
+    except Exception as exc:
+        response = getattr(exc, "response", None)
+        status = getattr(response, "status_code", None)
+        # Report only status or exception class; never log request data or credentials.
+        logger.warning("Gemini request failed (%s); using the local fallback.", status or type(exc).__name__)
         return None

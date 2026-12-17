@@ -62,6 +62,14 @@ Copy-Item .env.example .env
 
 Edit `.env` and set `HOST_ONLY_IP` to the Windows VM's Host-only adapter IPv4 address. For a local-only test use `127.0.0.1`. Gemini is optional: set `GEMINI_API_KEY` only if you have an authorized key, and keep it out of version control. `GEMINI_MODEL` defaults to the stable `gemini-3.8-flash` model. The client uses the Google Gen AI SDK Interactions API with structured JSON output.
 
+To check Gemini access from the same machine and virtual environment as the app, make one small request:
+
+```powershell
+python -c "from gemini_client import generate_json; print('Gemini API available' if generate_json('Return JSON with status set to available.') else 'Gemini unavailable; check the app console for an HTTP status or connection error')"
+```
+
+The command does not print the key. Gemini errors are logged as an HTTP status or exception class only, then the local fallback is used.
+
 ### Optional firewall rule
 
 From an Administrator PowerShell on the Windows VM, use the actual Host-only subnet and VM address:
