@@ -35,13 +35,14 @@ class PortalTests(unittest.TestCase):
         self.assertIn(b"Asha Macha", response.data)
         self.assertIn(b"asha.macha@corp-internal.example", response.data)
         self.assertIn(b"salary_tzs", response.data)
-        self.assertIn(b"00000000000000001023", response.data)
+        self.assertIn(b"20040000000000001023", response.data)
         self.assertNotIn(b"Asha Example", response.data)
 
     def test_full_twenty_digit_nida_finds_employee(self):
         row = portal.employees()[0]
         self.assertEqual(len(row["nida"]), 20)
         self.assertTrue(row["nida"].isdigit())
+        self.assertTrue(row["nida"].startswith("2004"))
         with patch("portal.intelligence.submit"):
             response = self.client.post("/lookup", data={"query": row["nida"]})
         self.assertEqual(response.status_code, 200)
@@ -49,6 +50,7 @@ class PortalTests(unittest.TestCase):
 
     def test_every_synthetic_nida_is_twenty_digits(self):
         self.assertTrue(all(len(row["nida"]) == 20 and row["nida"].isdigit()
+                            and row["nida"].startswith("2004")
                             for row in portal.employees()))
 
     def test_short_name_is_not_misclassified_as_an_attack(self):
